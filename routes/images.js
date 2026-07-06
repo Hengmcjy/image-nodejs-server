@@ -44,13 +44,24 @@ router.post('/upload', uploader, async (req, res) => {
     for (const file of req.files) {
       const ext      = path.extname(file.originalname).toLowerCase();
       const nameOnly = path.basename(file.originalname, ext);
-      const baseName = `${sanitizeName(nameOnly) || 'image'}_${getDatetimeStamp()}`;
-      const filename = await processImage(file.buffer, folderPath, baseName);
+      const isPdf    = file.mimetype === 'application/pdf' || ext === '.pdf';
+      const baseName = `${sanitizeName(nameOnly) || (isPdf ? 'doc' : 'image')}_${getDatetimeStamp()}`;
+
+      // PDF → บันทึกตรง (ไม่แปลง webp) · รูป → resize + webp
+      let filename;
+      if (isPdf) {
+        filename = `${baseName}.pdf`;
+        fs.writeFileSync(path.join(folderPath, filename), file.buffer);
+      } else {
+        filename = await processImage(file.buffer, folderPath, baseName);
+      }
+
       results.push({
         baseName,
         filename,
         url: `/images/${folderKey}/${encodeURIComponent(filename)}`,
         originalName: file.originalname,
+        type: isPdf ? 'pdf' : 'image',
       });
     }
     // console.log(`[upload] ${results.length} file(s) saved:`);
@@ -139,7 +150,7 @@ router.get('/list', (req, res) => {
   }
 
   const allFiles = fs.readdirSync(folderPath)
-    .filter(f => f.endsWith('.webp'))
+    .filter(f => f.endsWith('.webp') || f.endsWith('.pdf'))
     .sort()
     .reverse();
 
@@ -150,7 +161,8 @@ router.get('/list', (req, res) => {
   const files = paged.map(filename => ({
     filename,
     url: `/images/${folderKey}/${encodeURIComponent(filename)}`,
-    baseName: filename.replace(/\.webp$/, ''),
+    baseName: filename.replace(/\.(webp|pdf)$/, ''),
+    type: filename.endsWith('.pdf') ? 'pdf' : 'image',
   }));
 
   return res.json({ success: true, total: allFiles.length, page: pageNum, limit: limitNum, files });

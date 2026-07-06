@@ -6,6 +6,7 @@ const MAX_FILES   = parseInt(process.env.MAX_FILES_PER_REQUEST) || 20;
 const ALLOWED_MIME = [
   'image/jpeg', 'image/png', 'image/gif',
   'image/webp', 'image/heic', 'image/heif',
+  'application/pdf',   // เอกสารเซ็น/ใบโอน แบบ PDF (บันทึกตรง ไม่แปลง webp)
 ];
 
 // สร้าง yyyymmddHHmm จาก Date ปัจจุบัน

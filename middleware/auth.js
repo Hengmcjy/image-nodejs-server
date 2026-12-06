@@ -47,7 +47,9 @@ function requireUser(opts) {
     // โหมดเปิด (ไม่ได้ตั้ง key) ใช้ได้เฉพาะเมื่อ server.js อนุญาตชัดๆ (ALLOW_OPEN_UPLOADS=1) · allowOpen=false = ปิดเสมอ
     if (!jwtSecret && !apiKey) return allowOpen ? next() : res.status(401).json({ success: false, message: 'Unauthorized' });
     if (apiKey && req.headers['x-api-key'] && safeEqual(req.headers['x-api-key'], apiKey)) return next();
-    const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
+    // แอปโรงงานส่ง header แบบ "Bearer <token> <userIDEncrypt> <uuid5Encrypt>" (ดู check-authA.js ของ GarmentFactory)
+    // → ใช้เฉพาะคำที่ 2 เป็น JWT · ส่วนท้ายไม่เกี่ยวกับ image server
+    const m = /^Bearer\s+(\S+)/i.exec(req.headers.authorization ?? '');
     if (jwtSecret && m) {
       try {
         req.user = jwt.verify(m[1], jwtSecret, { algorithms: ['HS256', 'HS384', 'HS512'] });

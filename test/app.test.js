@@ -73,6 +73,11 @@ test('/api/images: token ผิด/หมดอายุ → 401', async () => {
   }
 });
 
+test('/api/images: header แบบแอปโรงงาน "Bearer <token> <userID> <uuid>" → ผ่าน', async () => {
+  const r = await fetch(`${srv.url}/api/images/folders`, { headers: { Authorization: `Bearer ${userToken} enc-user-id enc-uuid5` } });
+  assert.notEqual(r.status, 401);
+});
+
 test('/api/images: Bearer ถูกต้อง หรือ x-api-key ถูกต้อง → ผ่าน', async () => {
   assert.equal((await fetch(`${srv.url}/api/images/folders`, { headers: bearer })).status, 200);
   assert.equal((await fetch(`${srv.url}/api/images/folders`, { headers: { 'x-api-key': API_KEY } })).status, 200);

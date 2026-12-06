@@ -9,10 +9,10 @@ const { createApp, optionsFromEnv, authMode } = require('./app');
 
 const opts = optionsFromEnv(process.env);
 
-// sharp 0.35 ต้องใช้ Node 20.9 ขึ้นไป
+// sharp 0.33 ต้องใช้ Node 18.17 ขึ้นไป (VPS ยังเป็น Node 18 — อัปเกรด Node เป็น 22 แล้วค่อยขยับ sharp เป็นรุ่นล่าสุด)
 const [major, minor] = process.versions.node.split('.').map(Number);
-if (major < 20 || (major === 20 && minor < 9)) {
-  console.warn(`[warn] Node ${process.versions.node} เก่าเกินไป — sharp ต้องการ Node >= 20.9`);
+if (major < 18 || (major === 18 && minor < 17)) {
+  console.warn(`[warn] Node ${process.versions.node} เก่าเกินไป — sharp ต้องการ Node >= 18.17`);
 }
 
 // error ที่หลุดจาก async handler ต้องไม่ทำให้ทั้ง server ล่ม — log ไว้แทน

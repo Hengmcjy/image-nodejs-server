@@ -12,8 +12,14 @@ services:
       UPLOAD_BASE_PATH: /app/uploads
       MAX_FILE_SIZE_MB: 20
       MAX_FILES_PER_REQUEST: 20
-      # ALLOWED_ORIGINS: "http://192.168.1.100:4200,https://yourdomain.com"
-      # API_KEY: "your-secret-key"
+      # CORS whitelist — origin ที่อนุญาตให้อัปรูป (production + dev) · ตั้งใน compose = ชนะ .env (dotenv ไม่ override)
+      ALLOWED_ORIGINS: "http://www.tailin.co.th,http://tailin.co.th,https://www.tailin.co.th,https://tailin.co.th,http://localhost:4200"
+      # สิทธิ์ /api/images — ใส่ค่าใน .env (ไม่ใส่ secret ในไฟล์นี้): JWT_KEY_ACC, API_KEY, SERVICE_KEYS
+      JWT_KEY_ACC: ${JWT_KEY_ACC:-}
+      API_KEY: ${API_KEY:-}
+      ALLOW_OPEN_UPLOADS: ${ALLOW_OPEN_UPLOADS:-}
+      SERVICE_KEYS: ${SERVICE_KEYS:-}
+      PRIVATE_BASE_PATH: /app/private
       SIZE_WEB_WIDTH: 1280
       SIZE_WEB_QUALITY: 85
       SIZE_MOBILE_WIDTH: 480
@@ -24,6 +30,8 @@ services:
     volumes:
       # เปลี่ยน path ซ้ายมือให้ตรงกับ folder บน NAS ที่จะใช้เก็บรูป (50GB partition)
       - /volume1/images:/app/uploads
+      # ไฟล์ vault (ส่วนตัว) — แยกโฟลเดอร์จากรูปสาธารณะ
+      - /volume1/image-private:/app/private
     mem_limit: 512m
     cpus: "1.0"
     logging:

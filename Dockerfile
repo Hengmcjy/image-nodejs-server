@@ -7,7 +7,7 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++ vips-dev
 
 COPY package.json ./
-RUN npm install --production
+RUN npm install --omit=dev
 
 # ── Runtime stage ─────────────────────────────────────────────────
 FROM node:20-alpine
@@ -20,8 +20,8 @@ RUN apk add --no-cache vips
 COPY --from=builder /app/node_modules ./node_modules
 COPY . .
 
-# สร้าง uploads dir (จะถูก override โดย volume)
-RUN mkdir -p /app/uploads
+# สร้าง uploads/private dir (จะถูก override โดย volume)
+RUN mkdir -p /app/uploads /app/private && chown node:node /app/uploads /app/private
 
 EXPOSE 3967
 

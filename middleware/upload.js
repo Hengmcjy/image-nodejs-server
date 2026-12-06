@@ -33,7 +33,7 @@ function sanitizeName(name) {
 const fileFilter = (req, file, cb) => {
   ALLOWED_MIME.includes(file.mimetype)
     ? cb(null, true)
-    : cb(new Error(`File type not allowed: ${file.mimetype}`), false);
+    : cb(Object.assign(new Error(`File type not allowed: ${file.mimetype}`), { status: 400 }), false);
 };
 
 // ใช้ memoryStorage → ไม่มี tmp folder บน disk เลย

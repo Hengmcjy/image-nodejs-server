@@ -107,23 +107,29 @@ function imagesRouter(opts) {
   });
 
   // ── ลบไฟล์ตาม baseName — ต้องตรงชื่อเป๊ะ (baseName + นามสกุล) ──────
-  // เดิมลบทุกไฟล์ที่ "ขึ้นต้นด้วย" baseName → ส่ง baseName สั้นๆ เช่น "p" จะลบทั้งโฟลเดอร์ได้ (แก้ 05/12/2026)
+  // แอปโรงงานส่ง baseName เป็น "คำนำหน้า" เช่น รหัสผู้ใช้ แล้วให้ลบ/หาทุกไฟล์ที่ขึ้นต้นด้วยคำนั้น (รูปเก่าทุกรุ่นของคนนั้น)
+  // → ต้องคงพฤติกรรม "ขึ้นต้นด้วย" ไว้ (06/12/2026: เคยเปลี่ยนเป็นชื่อตรงตัวแล้วรูปเก่าไม่ถูกลบ)
+  // กันพลาด: baseName ต้องยาวอย่างน้อย MIN_PREFIX ตัว และลบเฉพาะไฟล์รูป/PDF (กันส่ง "p" แล้วโฟลเดอร์หาย)
   const KNOWN_EXT = ['.webp', '.pdf', '.jpg', '.jpeg', '.png', '.gif', '.heic', '.heif'];
+  const MIN_PREFIX = 3;
+
+  /** ไฟล์นี้เป็นของ baseName ไหม (ขึ้นต้นด้วย baseName + เป็นไฟล์รูป/PDF) */
+  const matchesBase = (name, baseName) => name.startsWith(baseName) && KNOWN_EXT.includes(path.extname(name).toLowerCase());
 
   /**
-   * ลบไฟล์ที่ชื่อ (ไม่รวมนามสกุล) ตรงกับ baseName ในโฟลเดอร์ location
+   * ลบไฟล์ที่ชื่อขึ้นต้นด้วย baseName ในโฟลเดอร์ location (พฤติกรรมเดิมที่แอปโรงงานใช้)
    * @returns {{ status: number, body: object }}
    */
   function removeByBaseName(location, baseName) {
     if (!isStr(location) || !isStr(baseName)) return { status: 400, body: { success: false, message: 'location and baseName are required' } };
-    if (typeof baseName !== 'string' || baseName !== path.basename(baseName)) {
+    if (baseName !== path.basename(baseName) || baseName.length < MIN_PREFIX) {
       return { status: 400, body: { success: false, message: 'Invalid baseName' } };
     }
     const { folderPath } = resolveFolderPath(location);
     if (!fs.existsSync(folderPath)) return { status: 404, body: { success: false, message: 'Folder not found' } };
     const deleted = [];
     fs.readdirSync(folderPath, { withFileTypes: true })
-      .filter((e) => e.isFile() && KNOWN_EXT.includes(path.extname(e.name).toLowerCase()) && path.basename(e.name, path.extname(e.name)) === baseName)
+      .filter((e) => e.isFile() && matchesBase(e.name, baseName))
       .forEach((e) => { fs.unlinkSync(path.join(folderPath, e.name)); deleted.push(e.name); });
     if (deleted.length === 0) return { status: 404, body: { success: false, message: 'File not found' } };
     return { status: 200, body: { success: true, deleted } };
@@ -205,7 +211,7 @@ function imagesRouter(opts) {
 
     const { folderKey, folderPath } = resolveFolderPath(location);
     const match = fs.existsSync(folderPath)
-      ? fs.readdirSync(folderPath).find(f => path.basename(f, path.extname(f)) === baseName)
+      ? fs.readdirSync(folderPath).find((f) => matchesBase(f, baseName))
       : null;
 
     if (!match) {

@@ -92,23 +92,33 @@ test('/api/images: ไม่ตั้ง JWT/API key → ไม่ยอมเ�
   } finally { await s.close(); }
 });
 
-// ── ลบแบบชื่อตรงเป๊ะ ─────────────────────────────────────────────
-test('remove: baseName สั้นๆ ไม่ลบไฟล์อื่นที่ขึ้นต้นเหมือนกัน', async () => {
-  const dir = seed('hr', ['p.webp', 'photo1.webp', 'photo2.webp', 'p.pdf']);
+// ── ลบแบบ "ขึ้นต้นด้วย" (พฤติกรรมที่แอปโรงงานใช้ลบรูปเก่าทุกรุ่นของคนนั้น) ──
+test('remove: ลบทุกไฟล์ที่ขึ้นต้นด้วย baseName (รูปเก่าทุกรุ่น) แต่ไม่แตะไฟล์ที่ไม่ใช่รูป/PDF', async () => {
+  const dir = seed('hr', ['12117_202607141034.webp', '12117_202609240823.webp', '19324_202609240823.webp', '12117.txt']);
   const r = await fetch(`${srv.url}/api/images/remove`, {
     method: 'POST', headers: { ...bearer, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ location: '/images/hr', baseName: 'p' }),
+    body: JSON.stringify({ location: '/images/hr', baseName: '12117' }),
   });
   assert.equal(r.status, 200);
-  assert.deepEqual((await r.json()).deleted.sort(), ['p.pdf', 'p.webp']);
-  assert.deepEqual(fs.readdirSync(dir).sort(), ['photo1.webp', 'photo2.webp']);
+  assert.deepEqual((await r.json()).deleted.sort(), ['12117_202607141034.webp', '12117_202609240823.webp']);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['12117.txt', '19324_202609240823.webp']);
 });
 
-test('remove: ไม่พบชื่อตรง → 404 และไม่ลบอะไร', async () => {
+test('remove: baseName สั้นเกิน (< 3 ตัว) → 400 ไม่ลบอะไร (กันโฟลเดอร์หายทั้งโฟลเดอร์)', async () => {
+  const dir = seed('hr4', ['p.webp', 'photo1.webp']);
+  const r = await fetch(`${srv.url}/api/images/remove`, {
+    method: 'POST', headers: { ...bearer, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ location: 'hr4', baseName: 'p' }),
+  });
+  assert.equal(r.status, 400);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['p.webp', 'photo1.webp']);
+});
+
+test('remove: ไม่มีไฟล์ที่ขึ้นต้นด้วย baseName → 404 (เหมือนเดิม) และไม่ลบอะไร', async () => {
   const dir = seed('hr2', ['photo1.webp']);
   const r = await fetch(`${srv.url}/api/images/delete`, {
     method: 'DELETE', headers: { ...bearer, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ location: 'hr2', baseName: 'photo' }),
+    body: JSON.stringify({ location: 'hr2', baseName: 'abc' }),
   });
   assert.equal(r.status, 404);
   assert.deepEqual(fs.readdirSync(dir), ['photo1.webp']);
